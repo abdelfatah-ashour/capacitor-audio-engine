@@ -1,8 +1,35 @@
 # Capacitor Audio Engine 🎙️
 
-A powerful Capacitor plugin for audio recording and playback on mobile devices. This plugin provides high-quality audio recording with real-time monitoring and flexible playback controls for iOS and Android platforms.
+**An audio recorder and audio player plugin for Capacitor and Ionic apps on iOS and Android.** Record voice or other microphone audio to M4A/AAC with pause and resume, show live waveform levels, trim audio files, and play tracks or playlists.
 
 > 💡 **Note:** This plugin is designed for native mobile platforms (Android and iOS). Web platform is not supported.
+
+## ⚡ Quick Start
+
+```bash
+npm install capacitor-audio-engine
+npx cap sync
+```
+
+```typescript
+import { CapacitorAudioEngine } from 'capacitor-audio-engine';
+
+const { granted } = await CapacitorAudioEngine.requestPermissionMicrophone();
+
+if (granted) {
+  // Record
+  await CapacitorAudioEngine.startRecording({ path: '/recordings/note.m4a' });
+  await CapacitorAudioEngine.pauseRecording();
+  await CapacitorAudioEngine.resumeRecording();
+  const file = await CapacitorAudioEngine.stopRecording();
+
+  // Play it back
+  await CapacitorAudioEngine.preloadTracks({ tracks: [file.uri] });
+  await CapacitorAudioEngine.playTrack();
+}
+```
+
+The microphone permission must be declared first: see [Installation](#-installation).
 
 ## 📋 Overview of Methods and Types
 
@@ -24,11 +51,11 @@ A powerful Capacitor plugin for audio recording and playback on mobile devices. 
 | [`resetRecording`](#resetrecording)                                        | Reset the current recording session without finalizing. |
 | [`getRecordingStatus`](#getrecordingstatus)                                | Get current recording status.                           |
 | [`preloadTracks`](#preloadtracksoptions)                                   | Preload audio tracks for optimized playback.            |
-| [`playAudio`](#playaudiooptions)                                           | Play current track or specific track by URL.            |
-| [`pauseAudio`](#pauseaudiooptions)                                         | Pause current track or specific track.                  |
-| [`resumeAudio`](#resumeaudiooptions)                                       | Resume paused playback.                                 |
-| [`stopAudio`](#stopaudiooptions)                                           | Stop playback and reset to beginning.                   |
-| [`seekAudio`](#seekaudiooptions)                                           | Seek to specific position in track.                     |
+| [`playTrack`](#playtrackoptions)                                           | Play current track or specific track by URL.            |
+| [`pauseTrack`](#pausetrackoptions)                                         | Pause current track or specific track.                  |
+| [`resumeTrack`](#resumetrackoptions)                                       | Resume paused playback.                                 |
+| [`stopTrack`](#stoptrackoptions)                                           | Stop playback and reset to beginning.                   |
+| [`seekTrack`](#seektrackoptions)                                           | Seek to specific position in track.                     |
 | [`skipToNext`](#skiptonext)                                                | Skip to next track in playlist.                         |
 | [`skipToPrevious`](#skiptoprevious)                                        | Skip to previous track in playlist.                     |
 | [`skipToIndex`](#skiptoindexoptions)                                       | Jump to specific track by index.                        |
@@ -58,22 +85,20 @@ A powerful Capacitor plugin for audio recording and playback on mobile devices. 
 | [`PreloadTracksOptions`](#preloadtracksoptions)                 | Options for preloading audio tracks.            |
 | [`PreloadTracksResult`](#preloadtracksresult)                   | Result of preloading tracks.                    |
 | [`PreloadedTrackInfo`](#preloadedtrackinfo)                     | Information about preloaded tracks.             |
-| [`PlayAudioOptions`](#playaudiooptions)                         | Options for playing audio.                      |
-| [`PauseAudioOptions`](#pauseaudiooptions)                       | Options for pausing audio.                      |
-| [`ResumeAudioOptions`](#resumeaudiooptions)                     | Options for resuming audio.                     |
-| [`StopAudioOptions`](#stopaudiooptions)                         | Options for stopping audio.                     |
-| [`SeekOptions`](#seekoptions)                                   | Options for seeking audio.                      |
-| [`SkipToIndexOptions`](#skiptoindexoptions)                     | Options for skipping to a specific track index. |
+| [`PlayTrackOptions`](#playtrackoptions)                         | Options for playing audio.                      |
+| [`PauseTrackOptions`](#pausetrackoptions)                       | Options for pausing audio.                      |
+| [`ResumeTrackOptions`](#resumetrackoptions)                     | Options for resuming audio.                     |
+| [`StopTrackOptions`](#stoptrackoptions)                         | Options for stopping audio.                     |
+| [`SeekTrackOptions`](#seektrackoptions)                                   | Options for seeking audio.                      |
+| [`SkipToIndexTrackOptions`](#skiptoindextrackoptions)                     | Options for skipping to a specific track index. |
 | [`WaveLevelConfigurationResult`](#wavelevelconfigurationresult) | Result of waveform configuration.               |
-| [`TrimAudioOptions`](#trimaudiooptions)                         | Options for trimming audio.                     |
+| [`TrimTrackOptions`](#trimtrackoptions)                         | Options for trimming audio.                     |
 | [`DurationChangeData`](#durationchangedata)                     | Event data for duration changes.                |
 | [`WaveLevelData`](#waveleveldata)                               | Event data for waveform levels.                 |
 | [`ErrorEventData`](#erroreventdata)                             | Event data for errors.                          |
 | [`PermissionStatusChangedData`](#permissionstatuschangeddata)   | Event data for permission status changes.       |
 | [`RecordingStatusChangedData`](#recordingstatuschangeddata)     | Event data for recording status changes.        |
-| [`PlaybackStartedData`](#playbackstarteddata)                   | Event data for playback started.                |
-| [`PlaybackPausedData`](#playbackpauseddata)                     | Event data for playback paused.                 |
-| [`PlaybackStoppedData`](#playbackstoppeddata)                   | Event data for playback stopped.                |
+| [`PlaybackStatusChangedData`](#playbackstatuschangeddata)       | Event data for playback status changes.         |
 | [`PlaybackErrorData`](#playbackerrordata)                       | Event data for playback errors.                 |
 | [`PlaybackProgressData`](#playbackprogressdata)                 | Event data for playback progress.               |
 
@@ -85,7 +110,7 @@ A powerful Capacitor plugin for audio recording and playback on mobile devices. 
 
 - Capacitor 7.0.0+
 - **Android:** Minimum API 29 (Android 10) or higher
-- **iOS:** Minimum iOS 13.0 or higher
+- **iOS:** Minimum iOS 14.0 or higher
 
 ### Setup
 
@@ -406,62 +431,62 @@ interface PreloadedTrackInfo {
 }
 ```
 
-##### `playAudio(options?)`
+##### `playTrack(options?)`
 
 Play current track or specific track by URL:
 
 ```typescript
-playAudio(options?: PlayAudioOptions): Promise<void>
+playTrack(options?: PlayTrackOptions): Promise<void>
 
-interface PlayAudioOptions {
+interface PlayTrackOptions {
   url?: string;  // Optional URL to play specific track
 }
 ```
 
-##### `pauseAudio(options?)`
+##### `pauseTrack(options?)`
 
 Pause current track or specific track:
 
 ```typescript
-pauseAudio(options?: PauseAudioOptions): Promise<void>
+pauseTrack(options?: PauseTrackOptions): Promise<void>
 
-interface PauseAudioOptions {
+interface PauseTrackOptions {
   url?: string;
 }
 ```
 
-##### `resumeAudio(options?)`
+##### `resumeTrack(options?)`
 
 Resume paused playback:
 
 ```typescript
-resumeAudio(options?: ResumeAudioOptions): Promise<void>
+resumeTrack(options?: ResumeTrackOptions): Promise<void>
 
-interface ResumeAudioOptions {
+interface ResumeTrackOptions {
   url?: string;
 }
 ```
 
-##### `stopAudio(options?)`
+##### `stopTrack(options?)`
 
 Stop playback and reset to beginning:
 
 ```typescript
-stopAudio(options?: StopAudioOptions): Promise<void>
+stopTrack(options?: StopTrackOptions): Promise<void>
 
-interface StopAudioOptions {
+interface StopTrackOptions {
   url?: string;
 }
 ```
 
-##### `seekAudio(options)`
+##### `seekTrack(options)`
 
 Seek to specific position in track:
 
 ```typescript
-seekAudio(options: SeekOptions): Promise<void>
+seekTrack(options: SeekTrackOptions): Promise<void>
 
-interface SeekOptions {
+interface SeekTrackOptions {
   seconds: number;
   url?: string;
 }
@@ -488,9 +513,9 @@ skipToPrevious(): Promise<void>
 Jump to specific track by index:
 
 ```typescript
-skipToIndex(options: SkipToIndexOptions): Promise<void>
+skipToIndex(options: SkipToIndexTrackOptions): Promise<void>
 
-interface SkipToIndexOptions {
+interface SkipToIndexTrackOptions {
   index: number;
 }
 ```
@@ -535,9 +560,9 @@ destroyWaveform(): Promise<void>
 Trim audio file to specific time range:
 
 ```typescript
-trimAudio(options: TrimAudioOptions): Promise<AudioFileInfo>
+trimAudio(options: TrimTrackOptions): Promise<AudioFileInfo>
 
-interface TrimAudioOptions {
+interface TrimTrackOptions {
   uri: string;        // URI or file path
   startTime: number;  // Start time in seconds
   endTime: number;    // End time in seconds
@@ -578,9 +603,7 @@ addListener<T extends AudioEventName>(
 
 **Playback Events:**
 
-- `playbackStarted` - Playback started
-- `playbackPaused` - Playback paused
-- `playbackStopped` - Playback stopped
+- `playbackStatusChanged` - Playback status changes: `idle`, `loading`, `playing` or `paused`
 - `playbackError` - Playback errors
 - `playbackProgress` - Progress updates during playback
 
@@ -613,20 +636,10 @@ interface RecordingStatusChangedData {
   status: RecordingStatus;
 }
 
-interface PlaybackStartedData {
-  trackId: string;
-  url: string;
-}
-
-interface PlaybackPausedData {
-  trackId: string;
+interface PlaybackStatusChangedData {
+  status: 'idle' | 'loading' | 'playing' | 'paused';
   url: string;
   position: number;
-}
-
-interface PlaybackStoppedData {
-  trackId: string;
-  url: string;
 }
 
 interface PlaybackErrorData {
@@ -689,4 +702,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Need Help?
 
-Found a bug? Have a feature request? Just want to chat? [Open an issue](https://github.com/abdelfattah-ashour/capacitor-native-audio/issues) on GitHub and we'll help you out!
+Found a bug? Have a feature request? Just want to chat? [Open an issue](https://github.com/abdelfatah-ashour/capacitor-audio-engine/issues) on GitHub and we'll help you out!
